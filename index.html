@@ -10,9 +10,10 @@
     <link rel="manifest" href="manifest.json">
     <meta name="theme-color" content="#0d47a1">
 </head>
+
 <body>
     <main>
-        <h1>Моя заметка - версия offline</h1>
+        <h1>Моя заметка — версия offline</h1>
 
         <label for="note">Текст заметки:</label>
         <br>
@@ -23,15 +24,22 @@
             cols="40"
             placeholder="Введите текст — он сохранится локально"
         ></textarea>
+
+        <h2>WebAssembly</h2>
+
+        <button id="wasmButton" disabled>
+            Вычислить квадрат (Wasm)
+        </button>
+
+        <p id="result">Загрузка WebAssembly...</p>
     </main>
 
     <script>
+        // Сохранение заметки через localStorage
         const area = document.getElementById('note');
 
-        // Загружаем ранее сохранённую заметку
         area.value = localStorage.getItem('note') || '';
 
-        // Сохраняем изменения
         area.addEventListener('input', () => {
             localStorage.setItem('note', area.value);
         });
@@ -42,6 +50,36 @@
                 .then(() => console.log('Service Worker зарегистрирован'))
                 .catch(err => console.error('Ошибка регистрации SW:', err));
         }
+
+        // Загрузка WebAssembly
+        let wasmExports = null;
+
+        const wasmButton = document.getElementById('wasmButton');
+        const result = document.getElementById('result');
+
+        fetch('./function.wasm')
+            .then(response => {
+                if (!response.ok) {
+                    throw new Error('Не удалось загрузить Wasm');
+                }
+
+                return response.arrayBuffer();
+            })
+            .then(bytes => WebAssembly.instantiate(bytes))
+            .then(obj => {
+                wasmExports = obj.instance.exports;
+                wasmButton.disabled = false;
+                result.textContent = 'Модуль WebAssembly загружен';
+            })
+            .catch(err => {
+                console.error('Ошибка загрузки Wasm:', err);
+                result.textContent = 'Ошибка загрузки WebAssembly';
+            });
+
+        // Вычисление квадрата числа 7
+        wasmButton.addEventListener('click', () => {
+            result.textContent = 'Результат: ' + wasmExports.square(7);
+        });
     </script>
 </body>
 </html>

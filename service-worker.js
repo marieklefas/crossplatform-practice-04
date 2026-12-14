@@ -1,15 +1,16 @@
 
-const CACHE_NAME = 'pwa-note-v2';
+const CACHE_NAME = 'pwa-note-v3';
 
 const ASSETS = [
     './',
     './index.html',
     './manifest.json',
     './icon-192.png',
-    './icon-512.png'
+    './icon-512.png',
+    './function.wasm'
 ];
 
-// Установка Service Worker: кэширование файлов
+// Установка Service Worker
 self.addEventListener('install', (event) => {
     event.waitUntil(
         caches.open(CACHE_NAME).then((cache) =>
@@ -18,7 +19,7 @@ self.addEventListener('install', (event) => {
     );
 });
 
-// Активация: удаление старых версий кэша
+// Удаление старых кэшей
 self.addEventListener('activate', (event) => {
     event.waitUntil(
         caches.keys().then((keys) =>
@@ -34,7 +35,7 @@ self.addEventListener('activate', (event) => {
     );
 });
 
-// Перехват запросов: стратегия cache-first
+// Стратегия cache-first
 self.addEventListener('fetch', (event) => {
     event.respondWith(
         caches.match(event.request).then((cached) =>
