@@ -1,5 +1,5 @@
 
-const CACHE_NAME = 'pwa-note-v1';
+const CACHE_NAME = 'pwa-note-v2';
 
 const ASSETS = [
     './',
