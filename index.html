@@ -32,6 +32,14 @@
         </button>
 
         <p id="result">Загрузка WebAssembly...</p>
+
+        <h2>IndexedDB</h2>
+
+        <button id="dbButton">
+            Сохранить в IndexedDB
+        </button>
+
+        <p id="dbResult">Записи пока не загружены</p>
     </main>
 
     <script>
@@ -76,9 +84,66 @@
                 result.textContent = 'Ошибка загрузки WebAssembly';
             });
 
-        // Вычисление квадрата числа 7
         wasmButton.addEventListener('click', () => {
             result.textContent = 'Результат: ' + wasmExports.square(7);
+        });
+
+        // Работа с IndexedDB
+        const dbButton = document.getElementById('dbButton');
+        const dbResult = document.getElementById('dbResult');
+
+        dbButton.addEventListener('click', () => {
+
+            // Открываем базу данных
+            const req = indexedDB.open('notes-db', 1);
+
+            // Создаём хранилище при первом открытии
+            req.onupgradeneeded = () => {
+                const db = req.result;
+
+                if (!db.objectStoreNames.contains('notes')) {
+                    db.createObjectStore('notes', {
+                        autoIncrement: true
+                    });
+                }
+            };
+
+            req.onsuccess = () => {
+                const db = req.result;
+
+                // Записываем заметку
+                const tx = db.transaction('notes', 'readwrite');
+
+                const text = area.value.trim() ||
+                    'Моя первая запись в IndexedDB';
+
+                tx.objectStore('notes').add(text);
+
+                // После записи читаем все заметки
+                tx.oncomplete = () => {
+                    const readTx = db.transaction('notes', 'readonly');
+                    const request = readTx.objectStore('notes').getAll();
+
+                    request.onsuccess = () => {
+                        console.log('Записи в базе:', request.result);
+
+                        dbResult.textContent =
+                            'Записи в IndexedDB: ' +
+                            request.result.join(' | ');
+                    };
+
+                    readTx.oncomplete = () => db.close();
+                };
+
+                tx.onerror = () => {
+                    dbResult.textContent = 'Ошибка записи в IndexedDB';
+                    db.close();
+                };
+            };
+
+            req.onerror = () => {
+                dbResult.textContent = 'Ошибка открытия IndexedDB';
+            };
         });
     </script>
 </body>
